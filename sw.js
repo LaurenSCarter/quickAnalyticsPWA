@@ -1,18 +1,48 @@
-const CACHE_NAME = 'quick-analytics-v3';
+const CACHE_NAME = 'quick-analytics-v4';
 const urlsToCache = [
   '/',
   '/index.html',
   '/logTime.html',
-  '/logDoom.html',
+  '/logTimeReports.html',
+  '/logPets.html',
+  '/trackSpendingReports.html',
   '/styles.css',
   '/app.js',
-  '/doomScroll.js',
+  '/petAnalytics.js',
   '/data.js',
   '/constants.js',
   '/manifest.json',
+  '/icons/logo-zinc.svg',
+  '/icons/favicon.ico',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
 ];
+
+// Download one file into the cache. Any missing file fails the whole install,
+// so every entry in urlsToCache must exist.
+async function precache(cache, url) {
+  const response = await fetch(url, { cache: 'reload' });
+  if (!response.ok) {
+    throw new Error(`Could not cache ${url}: HTTP ${response.status}`);
+  }
+
+  // Some hosts redirect /page.html to /page. Browsers refuse to open a page from
+  // a redirected response, so store a plain copy instead.
+  await cache.put(url, response.redirected
+    ? new Response(await response.blob(), { headers: response.headers })
+    : response);
+}
+
+// Find a cached copy of a request. Pages also match with a query string
+// (?dashboard=...) or without the .html ending.
+async function findInCache(request) {
+  if (request.mode !== 'navigate') {
+    return caches.match(request);
+  }
+
+  const path = new URL(request.url).pathname;
+  return (await caches.match(path)) || caches.match(`${path}.html`);
+}
 
 // Install event - cache resources
 self.addEventListener('install', (event) => {
@@ -22,7 +52,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then((cache) => {
         console.log('Caching app shell');
-        return cache.addAll(urlsToCache);
+        return Promise.all(urlsToCache.map((url) => precache(cache, url)));
       })
       .then(() => {
         // Force the waiting service worker to become the active service worker
@@ -60,7 +90,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request)
+    findInCache(event.request)
       .then((response) => {
         // Return cached version or fetch from network
         if (response) {

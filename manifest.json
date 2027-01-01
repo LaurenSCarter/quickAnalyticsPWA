@@ -47,12 +47,6 @@
       "purpose": "maskable any"
     },
     {
-      "src": "icons/icon-384.png",
-      "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "maskable any"
-    },
-    {
       "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
@@ -64,7 +58,7 @@
       "name": "Quick Entry",
       "short_name": "Quick",
       "description": "Start time tracking immediately",
-      "url": "/?quick=true",
+      "url": "/logTime.html",
       "icons": [
         {
           "src": "icons/icon-192.png",
